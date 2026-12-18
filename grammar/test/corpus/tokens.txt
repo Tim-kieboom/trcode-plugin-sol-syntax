@@ -1,0 +1,176 @@
+================
+doc comments
+================
+//! file
+/// item
+//// plain
+// plain
+
+---
+
+(source_file
+  (doc_comment)
+  (doc_comment)
+  (line_comment)
+  (line_comment))
+
+================
+nested block comment
+================
+/* a /* b */ c */ x
+
+---
+
+(source_file
+  (block_comment)
+  (identifier))
+
+================
+comment markers in strings
+================
+s := "a // b /* c */"
+t := f"{x} // {y}"
+
+---
+
+(source_file
+  (identifier)
+  (operator)
+  (string)
+  (identifier)
+  (operator)
+  (format_string
+    (string_start)
+    (interpolation
+      (identifier))
+    (interpolation
+      (identifier))))
+
+================
+raw and byte strings
+================
+r"a" r#"say "hi""# br##"x"# y"## b"a\n"
+
+---
+
+(source_file
+  (raw_string)
+  (raw_string)
+  (raw_string)
+  (string
+    (string_start)
+    (escape_sequence)))
+
+================
+numbers
+================
+0xFF_u8 0b1010 0o755 1_000u64 2.5f32 1e9 1..3
+
+---
+
+(source_file
+  (number)
+  (number)
+  (number)
+  (number)
+  (number)
+  (number)
+  (number)
+  (operator)
+  (number))
+
+================
+generic call and comparison
+================
+f<int>(1) a < b && c > d pair<int, str>(1, 2) List<int>.new() f <int>(1)
+
+---
+
+(source_file
+  (call_expression
+    (identifier)
+    (generic_arguments
+      (primitive_type))
+    (arguments
+      (number)))
+  (identifier)
+  (identifier)
+  (operator)
+  (identifier)
+  (identifier)
+  (call_expression
+    (identifier)
+    (generic_arguments
+      (primitive_type)
+      (primitive_type))
+    (arguments
+      (number)
+      (number)))
+  (type_identifier)
+  (generic_arguments
+    (primitive_type))
+  (keyword)
+  (group_paren)
+  (identifier)
+  (primitive_type)
+  (group_paren
+    (number)))
+
+================
+format string spec and braces
+================
+f"{x:?} {{lit}} {n:#x} {a::b}"
+
+---
+
+(source_file
+  (format_string
+    (string_start)
+    (interpolation
+      (identifier)
+      (format_spec))
+    (escape_sequence)
+    (escape_sequence)
+    (interpolation
+      (identifier)
+      (format_spec))
+    (interpolation
+      (identifier)
+      (operator)
+      (identifier))))
+
+================
+lifetimes and chars
+================
+&'static str 'a' '\n' '\u{1F600}'
+
+---
+
+(source_file
+  (operator)
+  (lifetime)
+  (primitive_type)
+  (char_literal)
+  (char_literal)
+  (char_literal))
+
+================
+attributes
+================
+#![if(test)]
+#[shouldPanic("text")]
+
+---
+
+(source_file
+  (attribute
+    (group_bracket
+      (keyword)
+      (group_paren
+        (identifier))))
+  (attribute
+    (group_bracket
+      (call_expression
+        (identifier)
+        (arguments
+          (string))))))

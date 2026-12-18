@@ -1,12 +1,12 @@
 # Sol syntax for TerminalCode
 
 Syntax highlighting for the [Sol](https://github.com/Tim-kieboom/sol_frontend) programming language
-(`.sol`, `.solc`) as a [TerminalCode](https://github.com/Tim-kieboom/TerminalCode) plugin: a port of
-the Sol extension for Zed.
+(`.sol`, `.solc`) as a [TerminalCode](https://github.com/Tim-kieboom/TerminalCode) plugin. It began as a port of
+the Sol extension for Zed and follows the lexer of the Sol compiler.
 
 It is a language and nothing else: there is no code in it and no pane. The plugin is
 
-- `sol.wasm`, the tree-sitter grammar built for WebAssembly (the same file the Zed extension has),
+- `sol.wasm`, the tree-sitter grammar built for WebAssembly,
 - `manifest.toml`, which says which files are Sol (`[language]`: `extensions`, `comment`) and has
   the highlight query as text.
 
@@ -21,23 +21,44 @@ are opened, and `ctrl+/` comments a line with `//`.
 
 ## The grammar
 
-`grammar/` has the source of the grammar (`grammar.js`): it is shallow on purpose, a tokenizer with
-a little structure (calls, format strings) that colors like the VS Code extension's regular
-expressions, and not a parser for the whole language. To change it and build `sol.wasm` again:
+`grammar/` has the source of the grammar (`grammar.js`, and `src/scanner.c`): it is shallow on
+purpose, a tokenizer with a little structure (calls and their generic arguments, format strings,
+attributes), and not a parser for the whole language. What it recognizes is the lexer of the Sol
+compiler (`crates/tokenizer`, `docs/GRAMMAR.md` section 1):
+
+- the keywords, the primitive types (`none never int i8 .. u128 f32 f64 bool char`) and `str`,
+- numbers in decimal, `0x`, `0b` and `0o` with `_` and a type suffix (`1_000u64`, `0xFF_u8`, `2.5f32`),
+- strings `"..."`, bytes `b"..."`, raw `r#"..."#` and `br"..."`, format strings `f"{x:?}"` and
+  `fstr"..."` (`{{` and `}}` are braces), chars and lifetimes (`'a'`, `'static`),
+- `//` comments, `///` and `//!` doc comments, and `/* */` comments that nest,
+- attributes `#[..]` and `#![..]`, and every symbol (`->`, `**`, `</`, `..=`, `@`, ...).
+
+The scanner (`src/scanner.c`) does what a regular expression cannot: a raw string ends at a `"` followed
+by as many `#` as it started with, a block comment nests, the text of a string is taken in one piece
+so that a `//` in it is not a comment, the `:spec` of a format placeholder is raw text, and a `<`
+opens generic arguments by the rule of the language (`GRAMMAR.md` 5.2: it touches the name, only
+type-like text follows, and the `>` touches a `(`, `{` or `.`), so `f<int>(1)` is a call and
+`a < b && c > d` is not.
+
+`grammar/test/corpus/` has the tests. To change the grammar and build `sol.wasm` again:
 
 ```sh
 cd grammar
-npx tree-sitter-cli generate
-npx tree-sitter-cli build --wasm -o ../sol.wasm
+tree-sitter generate
+tree-sitter test
+tree-sitter build --wasm -o ../sol.wasm
 ```
 
-A new version needs a new `version` in `manifest.toml` and a release (the grammar is the file the
-installer checks).
+(`tree-sitter` is the CLI, for example `nix shell nixpkgs#tree-sitter nixpkgs#nodejs`.) A new version
+needs a new `version` in `manifest.toml` and a release (the grammar is the file the installer checks).
 
 ## The query
 
-The query is the one of the Zed extension with the call patterns moved to the top: where two
-patterns capture the same text TerminalCode takes the first, Zed the last.
+The query started as the one of the Zed extension. Where two patterns capture the same text
+TerminalCode takes the first (Zed the last), so what is specific comes first: the prelude's functions
+(`dbg`), calls, the name after a `.` and a named argument (`property`), `this` and `it`, `move` in front
+of `Fn{`, and the control keywords (`keyword.control`: `if else for match in break return continue`)
+before the generic names.
 
 ## Licence
 

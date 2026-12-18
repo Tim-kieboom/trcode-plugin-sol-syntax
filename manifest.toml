@@ -1,6 +1,6 @@
 id = "sol-syntax"
 name = "Sol"
-version = "0.0.1"
+version = "0.0.2"
 abi = "1.12"
 tags = ["syntax", "sol"]
 # A language and nothing else: no module of its own and no pane. The grammar is the file the
@@ -11,15 +11,24 @@ name = "Sol"
 grammar = "sol.wasm"
 extensions = ["sol", "solc"]
 comment = "//"
-# The query is the one of the Zed extension (languages/sol/highlights.scm) with the call patterns
-# moved to the top: where two patterns capture the same text TerminalCode takes the first (Zed
-# the last).
+# The query is the one of the Zed extension, brought up to the language as the lexer of the Sol
+# compiler has it (docs/GRAMMAR.md section 1), with what is more specific moved before what is
+# generic: where two patterns capture the same text TerminalCode takes the first (Zed the last).
 highlights = '''
 (line_comment) @comment
+(doc_comment) @comment.doc
 (block_comment) @comment
 
 ;; The editor lets the FIRST pattern win where two capture the same text (Zed keeps the last),
 ;; so what is more specific comes before the generic (identifier) and (type_identifier).
+
+;; `#[inline]`, `#[shouldPanic("text")]`: the names are the attribute's, the rest is code
+(attribute (group_bracket [(identifier) (keyword)] @attribute))
+(attribute (group_bracket (call_expression function: (_) @attribute)))
+
+;; calls: the prelude's own functions, then the others
+((call_expression function: (identifier) @function.builtin)
+ (#match? @function.builtin "^(dbg|embedStr|embedBytes|here|panic)$"))
 (call_expression
   function: (identifier) @function)
 (call_expression
@@ -27,19 +36,34 @@ highlights = '''
 (call_expression
   function: (primitive_type) @function)
 
+;; `this.radius`, and the name of an argument or a field: `Circle{radius: 1.0}`, `f(a:, b: 2)`
+(_ "." . (identifier) @property)
+((identifier) @property . ":")
+
+;; `move` is a keyword only in front of `Fn{`; `it` is the parameter of a closure without any
+((identifier) @keyword . (type_identifier) (#eq? @keyword "move"))
+((identifier) @variable.builtin (#eq? @variable.builtin "it"))
+((keyword) @variable.builtin (#eq? @variable.builtin "this"))
+
+((keyword) @keyword.control
+ (#match? @keyword.control "^(if|else|for|match|in|break|return|continue)$"))
 (keyword) @keyword
 (storage_modifier) @keyword
+
+((constant) @boolean (#match? @boolean "^(true|false)$"))
 (constant) @constant
 (primitive_type) @type
 (lifetime) @label
 
 (attribute) @attribute
 
+(raw_string) @string
 (string) @string
 (char_literal) @string
 (escape_sequence) @string.escape
 (string_start) @string
 (format_string) @string
+(format_spec) @string.special
 
 (number) @number
 
