@@ -1,7 +1,7 @@
 # Sol syntax for TerminalCode
 
 Syntax highlighting for the [Sol](https://github.com/Tim-kieboom/sol_frontend) programming language
-(`.sol`, `.solc`) as a [TerminalCode](https://github.com/Tim-kieboom/TerminalCode) plugin. It began as a port of
+(`.sol`, `.solc`) and for gol, its reference-counted sibling (`.gol`), as a [TerminalCode](https://github.com/Tim-kieboom/TerminalCode) plugin. It began as a port of
 the Sol extension for Zed and follows the lexer of the Sol compiler.
 
 It is a language and nothing else: there is no code in it and no pane. The plugin is
@@ -17,7 +17,8 @@ colors the files with the query, using the colors of your theme: `@keyword`, `@s
 ## Use
 
 "Plugins: Manage", install **Sol**, and turn it on. `.sol` and `.solc` files are colored when they
-are opened, and `ctrl+/` comments a line with `//`.
+are opened, and `ctrl+/` comments a line with `//`. A `.gol` file is colored by the same grammar: gol shares
+sol's syntax core (`GRAMMAR.md`), so one grammar serves both.
 
 ## The grammar
 
@@ -59,6 +60,19 @@ TerminalCode takes the first (Zed the last), so what is specific comes first: th
 (`dbg`), calls, the name after a `.` and a named argument (`property`), `this` and `it`, `move` in front
 of `Fn{`, and the control keywords (`keyword.control`: `if else for match in break return continue`)
 before the generic names.
+
+## gol and the newer words of sol
+
+gol (`GOL.md` of the compiler) adds a few words to sol that are plain names in sol, so they are not keywords of the
+grammar (a variable called `weak` stays a variable) and the query finds them by what they stand before:
+
+- `shared` in front of `struct` or `enum` (`shared struct Account(..)`),
+- `weak` in front of a type or a name: a field (`account weak Account`) or a weak capture (`Fn{weak w => ..}`),
+- `strict` in front of a block (`strict { .. }`).
+
+`Sync<T>`, `Strict<T>` and `same()` are ordinary type and method names and get the colors of those. Sol's
+`spawn.parallel { }` and `task.blocking { }` (`GRAMMAR.md` 5.22) are colored as keywords, the word after the dot
+too. The grammar itself did not change, so `sol.wasm` is the same.
 
 ## Licence
 
